@@ -1,6 +1,8 @@
-"""Modal entry points.
-    modal run modal_app.py::eval_bamboogle --method direct --trials 3
-    modal run modal_app.py::train --steps 15 --run grpo4   # trains, then evaluates rows 2 and 3 on one GPU
+"""Modal entry points. Each part uses two H100s in parallel: one trains Flow-GRPO and then evaluates the
+trained planner, the other evaluates the baselines.
+    modal run modal_app.py::eval_bamboogle --method direct              # Part 1, row 1
+    modal run modal_app.py::part1                                       # Part 1, rows 2 and 3 (Bamboogle)
+    modal run modal_app.py::part2                                       # Part 2, all four rows (WebInstruct-verified)
 """
 import json
 import os
@@ -18,19 +20,21 @@ ckpt = modal.Volume.from_name("agentflow-team-ckpt", create_if_missing=True)  # 
 wiki = modal.Volume.from_name("info7375-ghouse-retrieval", version=2)  # Wikipedia-2018 passages + E5 FAISS index
 volumes = {"/root/.cache/huggingface": hf_cache, "/root/ckpt": ckpt, "/retrieval": wiki}
 GPU_JOB = dict(gpu="H100", volumes=volumes, cpu=16, memory=112 * 1024, max_containers=1)  # 112 GiB RAM holds the 65 GB index
-app = modal.App("agentflow-bamboogle", image=image)
+PART1_ADAPTER = "/root/ckpt/grpo4/step_15"  # planner trained on NQ + HotpotQA in Part 1
+app = modal.App("agentflow-final-project", image=image)
 
 
-@app.function(timeout=4 * 3600, **GPU_JOB)
-def run_eval(method, trials, limit, lora):
+@app.function(timeout=6 * 3600, **GPU_JOB)
+def run_evals(jobs, dataset):
+    """Several evaluations in one container, sharing one loaded model. jobs: list of (method, lora)."""
     from src.eval import evaluate
 
-    return evaluate(method, trials, limit, lora)
+    return [evaluate(method, 3, None, lora, dataset) for method, lora in jobs]
 
 
 @app.function(timeout=8 * 3600, **GPU_JOB)
-def run_train(steps, run):
-    """On one GPU, in order: train the planner adapter, evaluate AgentFlow (base planner), evaluate the trained planner."""
+def run_train(steps, run, data, dataset):
+    """Train the planner adapter on `data`, then evaluate the trained planner on `dataset`."""
     from src.eval import evaluate
     from src.flow_grpo import train
 
@@ -43,29 +47,45 @@ def run_train(steps, run):
             f.write(json.dumps(row) + "\n")
         ckpt.commit()
 
-    adapter = train(steps, out, log)
-    results = evaluate("agentflow", 3, None, None), evaluate("agentflow", 3, None, adapter)
+    result = evaluate("agentflow", 3, None, train(steps, out, log, data), dataset)
     with open(f"{out}/results.json", "w") as f:  # kept on the volume in case the local client disconnects
-        json.dump(results, f)
+        json.dump(result, f)
     ckpt.commit()
-    return results
+    return result
 
 
 def save(name, summary, records):
     print(json.dumps(summary, indent=2))
+    os.makedirs(os.path.dirname(name), exist_ok=True)
     with open(name, "w", encoding="utf-8") as f:
         json.dump(dict(summary=summary, records=records), f, indent=2, ensure_ascii=False)
     print(f"saved {name}")
 
 
-@app.local_entrypoint()
-def eval_bamboogle(method: str = "direct", trials: int = 3, limit: int = 0, lora: str = ""):
-    summary, records = run_eval.remote(method, trials, limit or None, lora or None)
-    save(f"results/{method}{'_lora' if lora else ''}{f'_n{limit}' if limit else ''}.json", summary, records)
+def experiment(dataset, data, steps, run, baselines, trained_name):
+    """GPU 1 trains and evaluates the new adapter while GPU 2 evaluates the baselines {file name: (method, lora)}."""
+    trained = run_train.spawn(steps, run, data, dataset)
+    for name, result in zip(baselines, run_evals.remote(list(baselines.values()), dataset)):
+        save(name, *result)
+    save(trained_name, *trained.get())
 
 
 @app.local_entrypoint()
-def train(steps: int = 15, run: str = "grpo4"):
-    base, trained = run_train.remote(steps, run)
-    save("results/agentflow.json", *base)
-    save("results/agentflow_flow_grpo.json", *trained)
+def eval_bamboogle(method: str = "direct", lora: str = ""):
+    [result] = run_evals.remote([(method, lora or None)], "bamboogle")
+    save(f"results/{method}{'_lora' if lora else ''}.json", *result)
+
+
+@app.local_entrypoint()
+def part1(steps: int = 15, run: str = "grpo4"):
+    experiment("bamboogle", "train.jsonl", steps, run, {"results/agentflow.json": ("agentflow", None)},
+               "results/agentflow_flow_grpo.json")
+
+
+@app.local_entrypoint()
+def part2(steps: int = 15, run: str = "webinstruct1"):
+    experiment("webinstruct", "webinstruct_train.jsonl", steps, run,
+               {"results/webinstruct/direct.json": ("direct", None),
+                "results/webinstruct/agentflow.json": ("agentflow", None),
+                "results/webinstruct/agentflow_flow_grpo_part1.json": ("agentflow", PART1_ADAPTER)},
+               "results/webinstruct/agentflow_flow_grpo_part2.json")

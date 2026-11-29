@@ -30,8 +30,8 @@ BETA = 0.001        # KL coefficient
 MAX_PROMPT = 8192   # tokens; longer planner prompts are cut from the left
 
 
-def load_train():
-    with open(Path(__file__).parent.parent / "data" / "train.jsonl", encoding="utf-8") as f:
+def load_train(data):
+    with open(Path(__file__).parent.parent / "data" / data, encoding="utf-8") as f:
         return [json.loads(line) for line in f]
 
 
@@ -45,9 +45,10 @@ def token_logprobs(model, tok, prompt, output):
     return torch.log_softmax(logits, -1).gather(1, ids[0, -len(o_ids):, None])[:, 0]
 
 
-def train(steps, out_dir, log=print):
+def train(steps, out_dir, log=print, data="train.jsonl"):
+    """data: training file in data/ (train.jsonl = NQ + HotpotQA for Part 1, webinstruct_train.jsonl for Part 2)."""
     llm.GPU_MEMORY = 0.4  # vLLM gets 40% of the H100; the trainable bf16 model + LoRA training use the rest
-    data = load_train()
+    data = load_train(data)
     random.Random(0).shuffle(data)
     model = tok = opt = None
     adapter = None  # step 0 rolls out the base planner

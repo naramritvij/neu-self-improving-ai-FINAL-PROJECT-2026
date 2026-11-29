@@ -1,0 +1,15 @@
+{"step": 1, "reward": 0.5625, "samples": 65, "turns": 1.5078125, "seconds": 368}
+{"step": 2, "reward": 0.515625, "samples": 154, "turns": 1.5546875, "seconds": 225}
+{"step": 3, "reward": 0.3984375, "samples": 106, "turns": 1.4765625, "seconds": 217}
+{"step": 4, "reward": 0.3359375, "samples": 70, "turns": 1.5234375, "seconds": 177}
+{"step": 5, "reward": 0.515625, "samples": 108, "turns": 1.6015625, "seconds": 240}
+{"step": 6, "reward": 0.375, "samples": 95, "turns": 1.390625, "seconds": 160}
+{"step": 7, "reward": 0.265625, "samples": 86, "turns": 1.4375, "seconds": 195}
+{"step": 8, "reward": 0.390625, "samples": 86, "turns": 1.4453125, "seconds": 187}
+{"step": 9, "reward": 0.4375, "samples": 118, "turns": 1.453125, "seconds": 169}
+{"step": 10, "reward": 0.578125, "samples": 146, "turns": 1.453125, "seconds": 194}
+{"step": 11, "reward": 0.1640625, "samples": 92, "turns": 1.6484375, "seconds": 254}
+{"step": 12, "reward": 0.5390625, "samples": 91, "turns": 1.4921875, "seconds": 243}
+{"step": 13, "reward": 0.5, "samples": 78, "turns": 1.15625, "seconds": 157}
+{"step": 14, "reward": 0.4765625, "samples": 83, "turns": 1.3515625, "seconds": 170}
+{"step": 15, "reward": 0.46875, "samples": 106, "turns": 1.59375, "seconds": 214}
