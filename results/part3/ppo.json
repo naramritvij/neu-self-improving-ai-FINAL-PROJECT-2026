@@ -1,0 +1,72 @@
+{
+  "CartPole-v1": {
+    "seeds": {
+      "11": {
+        "train_final20": 33.04999923706055,
+        "eval": 74.31
+      },
+      "23": {
+        "train_final20": 29.5,
+        "eval": 66.99
+      }
+    },
+    "best_seed": 11,
+    "score": 74.31
+  },
+  "FrozenLake-v1": {
+    "seeds": {
+      "11": {
+        "train_final20": 0.0,
+        "eval": 0.0
+      },
+      "23": {
+        "train_final20": 0.0,
+        "eval": 0.03
+      }
+    },
+    "best_seed": 23,
+    "score": 0.03
+  },
+  "CliffWalking-v1": {
+    "seeds": {
+      "11": {
+        "train_final20": -74.8499984741211,
+        "eval": -60.0
+      },
+      "23": {
+        "train_final20": -69.9000015258789,
+        "eval": -60.0
+      }
+    },
+    "best_seed": 11,
+    "score": -60.0
+  },
+  "Taxi-v4": {
+    "seeds": {
+      "11": {
+        "train_final20": -107.5999984741211,
+        "eval": -50.0
+      },
+      "23": {
+        "train_final20": -123.3499984741211,
+        "eval": -50.0
+      }
+    },
+    "best_seed": 11,
+    "score": -50.0
+  },
+  "Blackjack-v1": {
+    "seeds": {
+      "11": {
+        "train_final20": -0.10000000149011612,
+        "eval": -0.25
+      },
+      "23": {
+        "train_final20": -0.4000000059604645,
+        "eval": -0.25
+      }
+    },
+    "best_seed": 11,
+    "score": -0.25
+  }
+}
