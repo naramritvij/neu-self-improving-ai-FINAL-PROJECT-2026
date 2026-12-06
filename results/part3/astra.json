@@ -1,0 +1,27 @@
+{
+  "CartPole-v1": {
+    "astra": 100.0,
+    "ppo": 74.31,
+    "output_tokens": 927
+  },
+  "FrozenLake-v1": {
+    "astra": 0.44,
+    "ppo": 0.03,
+    "output_tokens": 2870
+  },
+  "CliffWalking-v1": {
+    "astra": -13.0,
+    "ppo": -60.0,
+    "output_tokens": 552
+  },
+  "Taxi-v4": {
+    "astra": 8.0,
+    "ppo": -50.0,
+    "output_tokens": 4289
+  },
+  "Blackjack-v1": {
+    "astra": -0.08,
+    "ppo": -0.25,
+    "output_tokens": 1667
+  }
+}

@@ -1,0 +1,463 @@
+Write, from scratch, the weights of a policy network that plays Blackjack-v1 as well as possible.
+No training and no tools: you choose every number yourself, in one reply. You cannot run the game or the network.
+
+## The game: Gymnasium source code (rules in the docstring)
+```python
+import os
+
+import numpy as np
+
+import gymnasium as gym
+from gymnasium import spaces
+from gymnasium.error import DependencyNotInstalled
+
+# The pixel art is authored at 4x, so every position is a multiple of 4.
+ART_PIXEL = 4
+SCREEN_SIZE = (384, 376)
+FELT_COLOR = (196, 216, 158)
+DEALER_LABEL_POS = (40, 32)
+DEALER_CARD_POS = (96, 72)
+HIDDEN_CARD_POS = (208, 72)
+PLAYER_LABEL_POS = (40, 208)
+PLAYER_SUM_TOP = 248
+USABLE_ACE_TOP = 328
+LABEL_DIGIT_GAP = 12
+SMALL_DIGIT_GAP = 4
+BIG_DIGIT_GAP = 12
+
+
+def draw_table(surface, player_sum, dealer_card_value, usable_ace, dealer_card):
+    """Draws the table onto ``surface``, with ``dealer_card`` naming the face-up card, e.g. ``"KS"``."""
+    import pygame
+
+    def load(name):
+        return pygame.image.load(
+            os.path.join(os.path.dirname(__file__), "img", "blackjack", f"{name}.png")
+        )
+
+    def blit_digits(number, size, gap, pos):
+        x, y = pos
+        for digit in str(int(number)):
+            img = load(f"digit_{size}_{digit}")
+            surface.blit(img, (x, y))
+            x += img.get_width() + gap
+
+    def centred_x(width):
+        return (SCREEN_SIZE[0] - width) // 2 // ART_PIXEL * ART_PIXEL
+
+    surface.fill(FELT_COLOR)
+
+    dealer_label = load("label_dealer")
+    surface.blit(dealer_label, DEALER_LABEL_POS)
+    blit_digits(
+        dealer_card_value,
+        "small",
+        SMALL_DIGIT_GAP,
+        (
+            DEALER_LABEL_POS[0] + dealer_label.get_width() + LABEL_DIGIT_GAP,
+            DEALER_LABEL_POS[1],
+        ),
+    )
+    surface.blit(load(f"card_{dealer_card}"), DEALER_CARD_POS)
+    surface.blit(load("card_back"), HIDDEN_CARD_POS)
+
+    surface.blit(load("label_player"), PLAYER_LABEL_POS)
+    digits = str(int(player_sum))
+    digit_width = load("digit_big_0").get_width()
+    sum_width = len(digits) * digit_width + (len(digits) - 1) * BIG_DIGIT_GAP
+    blit_digits(
+        player_sum, "big", BIG_DIGIT_GAP, (centred_x(sum_width), PLAYER_SUM_TOP)
+    )
+
+    if usable_ace:
+        usable_ace_label = load("label_usable_ace")
+        surface.blit(
+            usable_ace_label, (centred_x(usable_ace_label.get_width()), USABLE_ACE_TOP)
+        )
+
+
+def cmp(a, b):
+    return float(a > b) - float(a < b)
+
+
+# 1 = Ace, 2-10 = Number cards, Jack/Queen/King = 10
+deck = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 10, 10]
+
+
+def draw_card(np_random):
+    return int(np_random.choice(deck))
+
+
+def draw_hand(np_random):
+    return [draw_card(np_random), draw_card(np_random)]
+
+
+def usable_ace(hand):  # Does this hand have a usable ace?
+    return int(1 in hand and sum(hand) + 10 <= 21)
+
+
+def sum_hand(hand):  # Return current hand total
+    if usable_ace(hand):
+        return sum(hand) + 10
+    return sum(hand)
+
+
+def is_bust(hand):  # Is this hand a bust?
+    return sum_hand(hand) > 21
+
+
+def score(hand):  # What is the score of this hand (0 if bust)
+    return 0 if is_bust(hand) else sum_hand(hand)
+
+
+def is_natural(hand):  # Is this hand a natural blackjack?
+    return sorted(hand) == [1, 10]
+
+
+def _hand_sum_and_usable_ace(hand):
+    """
+    Helper to compute both sum with and without ace counted as 11,
+    and whether the hand has a usable ace.
+    Returns (effective_sum, usable_ace: int)
+    """
+    s = sum(hand)
+    if 1 in hand and s + 10 <= 21:
+        return s + 10, 1
+    return s, 0
+
+
+class BlackjackEnv(gym.Env):
+    """
+    Blackjack is a card game where the goal is to beat the dealer by obtaining cards
+    that sum to closer to 21 (without going over 21) than the dealers cards.
+
+    ## Description
+    The game starts with the dealer having one face up and one face down card,
+    while the player has two face up cards. All cards are drawn from an infinite deck
+    (i.e. with replacement).
+
+    The card values are:
+    - Face cards (Jack, Queen, King) have a point value of 10.
+    - Aces can either count as 11 (called a 'usable ace') or 1.
+    - Numerical cards (2-10) have a value equal to their number.
+
+    The player has the sum of cards held. The player can request
+    additional cards (hit) until they decide to stop (stick) or exceed 21 (bust,
+    immediate loss).
+
+    After the player sticks, the dealer reveals their facedown card, and draws cards
+    until their sum is 17 or greater. If the dealer goes bust, the player wins.
+
+    If neither the player nor the dealer busts, the outcome (win, lose, draw) is
+    decided by whose sum is closer to 21.
+
+    This environment corresponds to the version of the blackjack problem
+    described in Example 5.1 in Reinforcement Learning: An Introduction
+    by Sutton and Barto [<a href="#blackjack_ref">1</a>].
+
+    ## Action Space
+    The action shape is `(1,)` in the range `{0, 1}` indicating
+    whether to stick or hit.
+
+    - 0: Stick
+    - 1: Hit
+
+    ## Observation Space
+    The observation consists of a 3-tuple containing: the player's current sum,
+    the value of the dealer's one showing card (1-10 where 1 is ace),
+    and whether the player holds a usable ace (0 or 1).
+
+    The observation is returned as `(int(), int(), int())`.
+
+    ## Starting State
+    The starting state is initialised with the following values.
+
+    | Observation               | Values         |
+    |---------------------------|----------------|
+    | Player current sum        |  4, 5, ..., 21 |
+    | Dealer showing card value |  1, 2, ..., 10 |
+    | Usable Ace                |  0, 1          |
+
+    ## Rewards
+    - win game: +1
+    - lose game: -1
+    - draw game: 0
+    - win game with natural blackjack:
+    +1.5 (if <a href="#nat">natural</a> is True)
+    +1 (if <a href="#nat">natural</a> is False)
+
+    ## Episode End
+    The episode ends if the following happens:
+
+    - Termination:
+    1. The player hits and the sum of hand exceeds 21.
+    2. The player sticks.
+
+    An ace will always be counted as usable (11) unless it busts the player.
+
+    ## Information
+
+    No additional information is returned.
+
+    ## Arguments
+
+    ```python
+    import gymnasium as gym
+    gym.make('Blackjack-v1', natural=False, sab=False)
+    ```
+
+    <a id="nat"></a>`natural=False`: Whether to give an additional reward for
+    starting with a natural blackjack, i.e. starting with an ace and ten (sum is 21).
+
+    <a id="sab"></a>`sab=False`: Whether to follow the exact rules outlined in the book by
+    Sutton and Barto. If `sab` is `True`, the keyword argument `natural` will be ignored.
+    If the player achieves a natural blackjack and the dealer does not, the player
+    will win (i.e. get a reward of +1). The reverse rule does not apply.
+    If both the player and the dealer get a natural, it will be a draw (i.e. reward 0).
+
+    ## References
+    <a id="blackjack_ref"></a>[1] R. Sutton and A. Barto, “Reinforcement Learning:
+    An Introduction” 2020. [Online]. Available: [http://www.incompleteideas.net/book/RLbook2020.pdf](http://www.incompleteideas.net/book/RLbook2020.pdf)
+
+    ## Version History
+    * v1: Fix the natural handling in Blackjack
+    * v0: Initial version release
+    """
+
+    metadata = {
+        "render_modes": ["human", "rgb_array"],
+        "render_fps": 4,
+    }
+
+    def __init__(self, render_mode: str | None = None, natural=False, sab=False):
+        self.action_space = spaces.Discrete(2)
+        self.observation_space = spaces.Tuple(
+            (spaces.Discrete(32), spaces.Discrete(11), spaces.Discrete(2))
+        )
+
+        # Flag to payout 1.5 on a "natural" blackjack win, like casino rules
+        # Ref: http://www.bicyclecards.com/how-to-play/blackjack/
+        self.natural = natural
+
+        # Flag for full agreement with the (Sutton and Barto, 2018) definition. Overrides self.natural
+        self.sab = sab
+
+        self.render_mode = render_mode
+
+    def step(self, action):
+        assert self.action_space.contains(action)
+        if action:  # hit: add a card to players hand and return
+            self.player.append(draw_card(self.np_random))
+            if is_bust(self.player):
+                terminated = True
+                reward = -1.0
+            else:
+                terminated = False
+                reward = 0.0
+        else:  # stick: play out the dealers hand, and score
+            terminated = True
+            while sum_hand(self.dealer) < 17:
+                self.dealer.append(draw_card(self.np_random))
+            reward = cmp(score(self.player), score(self.dealer))
+            if self.sab and is_natural(self.player) and not is_natural(self.dealer):
+                # Player automatically wins. Rules consistent with S&B
+                reward = 1.0
+            elif (
+                not self.sab
+                and self.natural
+                and is_natural(self.player)
+                and reward == 1.0
+            ):
+                # Natural gives extra points, but doesn't autowin. Legacy implementation
+                reward = 1.5
+
+        if self.render_mode == "human":
+            self.render()
+        # truncation=False as the time limit is handled by the `TimeLimit` wrapper added during `make`
+        return self._get_obs(), reward, terminated, False, {}
+
+    def _get_obs(self):
+        # Optimization: Compute sum and usable ace in one pass per step, not two.
+        player_sum, player_usable_ace = _hand_sum_and_usable_ace(self.player)
+        return (player_sum, self.dealer[0], player_usable_ace)
+
+    def reset(
+        self,
+        seed: int | None = None,
+        options: dict | None = None,
+    ):
+        super().reset(seed=seed)
+        self.dealer = draw_hand(self.np_random)
+        self.player = draw_hand(self.np_random)
+
+        _, dealer_card_value, _ = self._get_obs()
+
+        suits = ["C", "D", "H", "S"]
+        self.dealer_top_card_suit = self.np_random.choice(suits)
+
+        if dealer_card_value == 1:
+            self.dealer_top_card_value_str = "A"
+        elif dealer_card_value == 10:
+            self.dealer_top_card_value_str = self.np_random.choice(["J", "Q", "K"])
+        else:
+            self.dealer_top_card_value_str = str(dealer_card_value)
+
+        if self.render_mode == "human":
+            self.render()
+        return self._get_obs(), {}
+
+    def render(self):
+        if self.render_mode is None:
+            assert self.spec is not None
+            gym.logger.warn(
+                "You are calling render method without specifying any render mode. "
+                "You can specify the render_mode at initialization, "
+                f'e.g. gym.make("{self.spec.id}", render_mode="rgb_array")'
+            )
+            return
+
+        try:
+            import pygame
+        except ImportError as e:
+            raise DependencyNotInstalled(
+                'pygame is not installed, run `pip install "gymnasium[toy-text]"`'
+            ) from e
+
+        if not hasattr(self, "screen"):
+            pygame.display.init()
+            if self.render_mode == "human":
+                self.screen = pygame.display.set_mode(SCREEN_SIZE)
+            else:
+                self.screen = pygame.Surface(SCREEN_SIZE)
+
+        if not hasattr(self, "clock"):
+            self.clock = pygame.time.Clock()
+
+        player_sum, dealer_card_value, usable_ace = self._get_obs()
+        draw_table(
+            self.screen,
+            player_sum,
+            dealer_card_value,
+            usable_ace,
+            self.dealer_top_card_value_str + self.dealer_top_card_suit,
+        )
+
+        if self.render_mode == "human":
+            pygame.event.pump()
+            pygame.display.update()
+            self.clock.tick(self.metadata["render_fps"])
+        else:
+            return np.transpose(
+                np.array(pygame.surfarray.pixels3d(self.screen)), axes=(1, 0, 2)
+            )
+
+    def close(self):
+        if hasattr(self, "screen"):
+            import pygame
+
+            pygame.display.quit()
+            pygame.quit()
+
+
+# Pixel art assets by ____
+
+```
+
+## How your network is used
+Episodes are cut after 20 steps. Each observation is encoded by `StateEncoder` into a row vector x of 45
+numbers; the network computes logits = tanh(tanh(x @ W1 + b1) @ W2 + b2) @ W3 + b3 and the agent takes action
+argmax(logits). Your score is the mean return over 100 episodes. The code that runs it (your W matrices are
+transposed into the PyTorch layers):
+```python
+"""The five Gymnasium tasks from weeks 5 and 7, with the week 7 state encoder and policy network.
+
+Copied from week_07_PPO_comparison.ipynb (same episode caps, encoder and 32-32 Tanh MLP) so that the PPO
+checkpoints and Astra's networks see exactly the same inputs.
+"""
+import gymnasium as gym
+import numpy as np
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+ENVS = {"CartPole-v1": 100, "FrozenLake-v1": 40, "CliffWalking-v1": 60, "Taxi-v4": 50, "Blackjack-v1": 20}  # episode caps
+HIDDEN = 32
+EVAL_EPISODES = 100
+EVAL_SEED = 1_000_000  # evaluation resets use seeds 1,000,000+i, never seen in training (training uses seed*10000+episode)
+
+
+def make_env(name):
+    return gym.wrappers.TimeLimit(gym.make(name), max_episode_steps=ENVS[name])
+
+
+class StateEncoder:
+    """Discrete -> one-hot, Tuple of Discrete -> concatenated one-hots, Box -> scaled to about [-1, 1]."""
+
+    def __init__(self, space):
+        if isinstance(space, gym.spaces.Discrete):
+            self.kind, self.dim = "discrete", int(space.n)
+        elif isinstance(space, gym.spaces.Tuple):
+            self.kind, self.sizes = "tuple", [int(s.n) for s in space.spaces]
+            self.dim = sum(self.sizes)
+        else:
+            self.kind, self.dim = "box", int(np.prod(space.shape))
+            lo, hi = np.asarray(space.low, np.float32).reshape(-1), np.asarray(space.high, np.float32).reshape(-1)
+            both = np.isfinite(lo) & np.isfinite(hi) & (hi > lo)
+            self.center = np.where(both, (np.where(both, lo, 0) + np.where(both, hi, 0)) / 2, 0)
+            self.scale = np.maximum(np.where(both, (np.where(both, hi, 0) - np.where(both, lo, 0)) / 2, 1), 1e-5)
+
+    def __call__(self, obs):
+        if self.kind == "discrete":
+            return F.one_hot(torch.tensor(int(obs)), self.dim).float()
+        if self.kind == "tuple":
+            return torch.cat([F.one_hot(torch.tensor(int(x)), n).float() for x, n in zip(obs, self.sizes)])
+        v = (np.asarray(obs, np.float32).reshape(-1) - self.center) / self.scale
+        return torch.from_numpy(np.clip(v, -10, 10).astype(np.float32))
+
+
+def network(input_dim, output_dim):
+    return nn.Sequential(nn.Linear(input_dim, HIDDEN), nn.Tanh(),
+                         nn.Linear(HIDDEN, HIDDEN), nn.Tanh(),
+                         nn.Linear(HIDDEN, output_dim))
+
+
+def policy_for(name):
+    """An untrained policy network with the right input and output sizes for this task."""
+    env = make_env(name)
+    net = network(StateEncoder(env.observation_space).dim, int(env.action_space.n))
+    env.close()
+    return net
+
+
+@torch.no_grad()
+def play(actor, name, episodes=EVAL_EPISODES):
+    """Mean return of the greedy policy (argmax over the network's outputs), the same rule for PPO and Astra."""
+    env = make_env(name)
+    enc = StateEncoder(env.observation_space)
+    total = 0.0
+    for i in range(episodes):
+        obs, _ = env.reset(seed=EVAL_SEED + i)
+        done = False
+        while not done:
+            obs, reward, terminated, truncated, _ = env.step(int(actor(enc(obs)).argmax()))
+            total += float(reward)
+            done = terminated or truncated
+    env.close()
+    return total / episodes
+
+```
+
+## The network, with every weight at 0
+```python
+W1 = np.zeros((45, 32))
+b1 = np.zeros((32,))
+W2 = np.zeros((32, 32))
+b2 = np.zeros((32,))
+W3 = np.zeros((32, 2))
+b3 = np.zeros((2,))
+```
+
+## Answer format
+After your reasoning, write the weights between the lines BEGIN WEIGHTS and END WEIGHTS as numpy-style
+assignments of numbers to slices, for example `W1[0:4, 3] = [0.5, -1, 0, 2]` or `b1[:] = -8`.
+Only such assignments, with literal numbers or lists of numbers; every weight you do not assign stays 0.

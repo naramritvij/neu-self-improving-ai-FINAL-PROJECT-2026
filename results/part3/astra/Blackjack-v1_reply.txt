@@ -1,0 +1,47 @@
+I’ll encode the infinite-deck hit/stand strategy for a dealer who stands on soft 17:
+
+| Player hand | Stick when |
+|---|---|
+| Hard 17–21 | Always |
+| Hard 13–16 | Dealer shows 2–6 |
+| Hard 12 | Dealer shows 4–6 |
+| Soft 19–21 | Always |
+| Soft 18 | Dealer shows 2–8 |
+| Otherwise | Hit |
+
+Here, “soft” means a usable ace. This targets expected return, not a guessed outcome on the 100 evaluation seeds. I have not run or tested it.
+
+The first five hidden units detect these five stick conditions. Each outputs approximately +1 when its condition holds and −1 otherwise. The second layer preserves these signs. The stick logit is their sum plus 4, so any matching condition selects stick; otherwise, hit wins. The margins comfortably exceed the tanh approximation error.
+
+Input indices are player sum `0:32`, dealer card `32:43`, and usable-ace flag `43:45`.
+
+BEGIN WEIGHTS
+W1[17:22, 0] = 8
+W1[43, 0] = 8
+
+W1[13:17, 1] = 8
+W1[34:39, 1] = 8
+W1[43, 1] = 8
+
+W1[12, 2] = 8
+W1[36:39, 2] = 8
+W1[43, 2] = 8
+
+W1[19:22, 3] = 8
+W1[44, 3] = 8
+
+W1[18, 4] = 8
+W1[34:41, 4] = 8
+W1[44, 4] = 8
+
+b1[0:5] = [-12, -20, -20, -12, -20]
+
+W2[0, 0] = 4
+W2[1, 1] = 4
+W2[2, 2] = 4
+W2[3, 3] = 4
+W2[4, 4] = 4
+
+W3[0:5, 0] = 1
+b3[0] = 4
+END WEIGHTS
