@@ -53,7 +53,7 @@ Only such assignments, with literal numbers or lists of numbers; every weight yo
 
 def zero_weights(net):
     """The network's weights as numpy arrays, all 0. W matrices are inputs x outputs, as in the article."""
-    return {name: np.zeros(net.state_dict()[key].T.shape) for name, key in LAYERS.items()}
+    return {name: np.zeros(net.state_dict()[key].shape[::-1]) for name, key in LAYERS.items()}
 
 
 def index(node):
