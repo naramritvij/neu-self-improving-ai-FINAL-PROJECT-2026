@@ -64,3 +64,13 @@ def run_agentflow(questions, max_turns=10, temperature=0.7, lora=None):
 
 - Work on a branch, keep commits small, and pull before you push.
 - Run everything through `modal run modal_app.py::<function>`, so nobody needs a local GPU.
+
+# Part 3 (due Dec 7): weight-space programming
+
+Results and details are in `README.md`. Each simplification compared with the article, in one line:
+
+- **Tasks:** our five week 5/7 Gymnasium tasks instead of the article's MinAtar games; Acrobot-v1 is the sixth task (item 2).
+- **PPO baseline:** week 7's code, retrained because week 7 never saved checkpoints (same seeds, so the training curves are identical). Acrobot gets 2000 episodes instead of 100, because with 100 PPO never reaches the goal.
+- **Astra:** one API call per task, no tools. The reply is parsed with `ast`, never executed. Only the visible answer is saved, not the hidden reasoning.
+- **Trainer (item 3):** one PPO step, Hugging Face `generate()` instead of vLLM, one reply per forward pass, and +1 reward for valid weights so that a group of all-invalid replies still gives a signal.
+- **Items 4 (extra credit) and 5 (slides):** still to do.
