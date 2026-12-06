@@ -1,0 +1,6 @@
+{"id": "CartPole-v1", "env": "CartPole-v1", "kwargs": {}, "cap": 100}
+{"id": "FrozenLake-v1", "env": "FrozenLake-v1", "kwargs": {}, "cap": 40}
+{"id": "CliffWalking-v1", "env": "CliffWalking-v1", "kwargs": {}, "cap": 60}
+{"id": "Taxi-v4", "env": "Taxi-v4", "kwargs": {}, "cap": 50}
+{"id": "Blackjack-v1", "env": "Blackjack-v1", "kwargs": {}, "cap": 20}
+{"id": "Acrobot-v1", "env": "Acrobot-v1", "kwargs": {}, "cap": 500}

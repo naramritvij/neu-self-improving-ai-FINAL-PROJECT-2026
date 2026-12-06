@@ -1,0 +1,65 @@
+{"id": "WSP/Train0-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFFFFFF", "FFFHHFH", "FHFFFFF", "FFFHFFF", "FHFFFFH", "FFFHFFF", "FFFFHFG"], "is_slippery": true}, "cap": 70}
+{"id": "WSP/Train1-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFFFFHFF", "FFFFFFFF", "FFFHFFFF", "FFFFFFFF", "HFFHFFFF", "FHFFFFHF", "FFFFFFFF", "FHFFFFFG"], "is_slippery": false}, "cap": 80}
+{"id": "WSP/Train2-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFFFFF", "HFFFFF", "FFFFFF", "FFFFFF", "FFFFFF", "FFFHFG"], "is_slippery": false}, "cap": 60}
+{"id": "WSP/Train3-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFFFF", "FFFFF", "FFFFF", "FFFFF", "FFFFG"], "is_slippery": true}, "cap": 50}
+{"id": "WSP/Train4-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFHF", "FFFF", "FFFH", "FFFG"], "is_slippery": true}, "cap": 40}
+{"id": "WSP/Train5-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFFFFHFH", "FFFFFFFF", "FFFFHFFF", "FFHFFFFF", "HHFFHFFF", "FFFFFFFF", "HFFFFHFF", "FFFFFFFG"], "is_slippery": false}, "cap": 80}
+{"id": "WSP/Train6-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFHFF", "FFFHF", "FFHFF", "FFFFF", "HFHFG"], "is_slippery": false}, "cap": 50}
+{"id": "WSP/Train7-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFFFHF", "FFHFFH", "HHFFFF", "HFHFHH", "FFFFFF", "FFFFHG"], "is_slippery": true}, "cap": 60}
+{"id": "WSP/Train8-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFFHFFF", "FFFFFFF", "FFFFFHF", "HFFFHFF", "HFFFFFF", "FFHFFHF", "HFFFFHG"], "is_slippery": false}, "cap": 70}
+{"id": "WSP/Train9-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFFFF", "FHFFF", "FFFFF", "FFFFH", "FFFFG"], "is_slippery": true}, "cap": 50}
+{"id": "WSP/Train10-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFFFFFHF", "FFFFFHFF", "FFFFFFFF", "FFFHFFFF", "FHFFFHFF", "FFFFFFHH", "FFFFFFFF", "HFFFFHFG"], "is_slippery": false}, "cap": 80}
+{"id": "WSP/Train11-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFHHHFHF", "FHFFHFHF", "FFHFHFFF", "FFFFHFHH", "FFFFFFFF", "FFFFHFFH", "FHFFFFFF", "HHHHFHHG"], "is_slippery": false}, "cap": 80}
+{"id": "WSP/Train12-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFFFFFF", "FFFFFFF", "FFFFFFF", "FFFFFFF", "FFFFFFF", "HFFFFFH", "HFFHFFG"], "is_slippery": false}, "cap": 70}
+{"id": "WSP/Train13-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFFF", "FFFF", "FFFF", "FFHG"], "is_slippery": false}, "cap": 40}
+{"id": "WSP/Train14-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFFFHH", "HFHHFF", "FFFHFF", "HHFFFH", "FHHFHF", "HHFFFG"], "is_slippery": true}, "cap": 60}
+{"id": "WSP/Train15-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFHH", "FFHH", "FFFH", "HFFG"], "is_slippery": false}, "cap": 40}
+{"id": "WSP/Train16-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFHFH", "FFHFF", "FFHHF", "HFFFF", "FHFFG"], "is_slippery": false}, "cap": 50}
+{"id": "WSP/Train17-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFFF", "FHFF", "FFFF", "HFFG"], "is_slippery": false}, "cap": 40}
+{"id": "WSP/Train18-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFFFHFF", "FFFHFHH", "FHFFFHF", "FHFFFHH", "HFFHFFF", "FFHFFHF", "FFFFHHG"], "is_slippery": false}, "cap": 70}
+{"id": "WSP/Train19-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SHFF", "FFFF", "FFFF", "FFFG"], "is_slippery": false}, "cap": 40}
+{"id": "WSP/Train20-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SHFHHFFF", "FFFFFHFF", "FFHHFFFF", "FHHFFHFF", "FFHFFHFF", "HFFFFFFF", "FFFFFFFF", "HFFFHFHG"], "is_slippery": false}, "cap": 80}
+{"id": "WSP/Train21-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFHHHFFF", "FFHFFFFF", "FFFHFFFF", "FFFFFFFF", "FFFFFFFF", "FFHHFHFF", "FFFFHHFF", "FFFFFFFG"], "is_slippery": true}, "cap": 80}
+{"id": "WSP/Train22-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFHFHFF", "FFFFFFH", "FFFFFFH", "FFFFFFF", "FHFFHFF", "FFFFFFF", "FHFFFFG"], "is_slippery": true}, "cap": 70}
+{"id": "WSP/Train23-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFFFF", "HHFFF", "FFFHF", "HHHFF", "FFFFG"], "is_slippery": true}, "cap": 50}
+{"id": "WSP/Train24-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFFFFFFF", "FFFFFFFF", "FFFFFFFF", "FFFFFFFF", "FFFFFFHF", "FFFFFHFH", "FFFFFFFF", "FFHFFFFG"], "is_slippery": true}, "cap": 80}
+{"id": "WSP/Train25-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFFF", "FFFH", "HFFH", "FFFG"], "is_slippery": true}, "cap": 40}
+{"id": "WSP/Train26-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SHFFF", "FFHHF", "FFFHF", "FFHHF", "FFFFG"], "is_slippery": true}, "cap": 50}
+{"id": "WSP/Train27-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFFFFFFF", "FFHFFFFF", "FFFFFFFF", "FFFFFFFF", "FFFFFFHH", "FFHHFFFF", "FHFFFFHF", "HFFFFHFG"], "is_slippery": false}, "cap": 80}
+{"id": "WSP/Train28-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFFFFFHH", "FHFFFFHF", "FHFFHFFF", "HFFFHFFF", "HFFFFHFF", "FFHFFFFF", "FFHFHFFF", "FFHFFFFG"], "is_slippery": false}, "cap": 80}
+{"id": "WSP/Train29-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFFFF", "FFHHF", "FFFFF", "FFFFF", "FHFFG"], "is_slippery": false}, "cap": 50}
+{"id": "WSP/Train30-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFFFHFF", "FFFFFFF", "HFFFFFF", "FFFFHHF", "FFFFHFF", "FFFFFFH", "FHFFFFG"], "is_slippery": true}, "cap": 70}
+{"id": "WSP/Train31-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFHFFF", "HFFFFF", "FFFFHF", "FHHFHF", "FFFFFH", "HFHFFG"], "is_slippery": false}, "cap": 60}
+{"id": "WSP/Train32-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFFFFFF", "FFFFFFF", "FFFFFFF", "FFFFFFF", "FFFFFFF", "FFFFFFF", "FHFFFFG"], "is_slippery": true}, "cap": 70}
+{"id": "WSP/Train33-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFFFF", "HFFHF", "FFHFF", "FHFFF", "FFFFG"], "is_slippery": false}, "cap": 50}
+{"id": "WSP/Train34-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFFF", "HFFF", "FFFF", "FFFG"], "is_slippery": true}, "cap": 40}
+{"id": "WSP/Train35-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFHFH", "FFFFF", "FFHFF", "FFFFF", "FFFFG"], "is_slippery": false}, "cap": 50}
+{"id": "WSP/Train36-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFHF", "FFFH", "HFFF", "FFFG"], "is_slippery": false}, "cap": 40}
+{"id": "WSP/Train37-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFFF", "FHFF", "HFFF", "FFFG"], "is_slippery": false}, "cap": 40}
+{"id": "WSP/Train38-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SHHFFFFF", "FFFFFFFF", "FFHFFFFF", "FFFFFFFH", "FFFFFHFF", "FFFFFFFF", "FFFFFFFF", "FFFFFFFG"], "is_slippery": true}, "cap": 80}
+{"id": "WSP/Train39-v0", "env": "FrozenLake-v1", "kwargs": {"desc": ["SFFF", "HFFF", "FFFF", "FFFG"], "is_slippery": false}, "cap": 40}
+{"id": "WSP/Train40-v0", "env": "CliffWalking-v1", "kwargs": {"is_slippery": true}, "cap": 50}
+{"id": "WSP/Train41-v0", "env": "CliffWalking-v1", "kwargs": {"is_slippery": true}, "cap": 60}
+{"id": "WSP/Train42-v0", "env": "CliffWalking-v1", "kwargs": {"is_slippery": true}, "cap": 80}
+{"id": "WSP/Train43-v0", "env": "CliffWalking-v1", "kwargs": {"is_slippery": true}, "cap": 100}
+{"id": "WSP/Train44-v0", "env": "Taxi-v4", "kwargs": {"is_rainy": true, "fickle_passenger": false, "rainy_probability": 0.7}, "cap": 50}
+{"id": "WSP/Train45-v0", "env": "Taxi-v4", "kwargs": {"is_rainy": true, "fickle_passenger": false, "rainy_probability": 0.9}, "cap": 50}
+{"id": "WSP/Train46-v0", "env": "Taxi-v4", "kwargs": {"is_rainy": false, "fickle_passenger": true, "rainy_probability": 0.8}, "cap": 50}
+{"id": "WSP/Train47-v0", "env": "Taxi-v4", "kwargs": {"is_rainy": true, "fickle_passenger": true, "rainy_probability": 0.7}, "cap": 50}
+{"id": "WSP/Train48-v0", "env": "Taxi-v4", "kwargs": {"is_rainy": true, "fickle_passenger": true, "rainy_probability": 0.9}, "cap": 50}
+{"id": "WSP/Train49-v0", "env": "Taxi-v4", "kwargs": {"is_rainy": true, "fickle_passenger": false, "rainy_probability": 0.7}, "cap": 100}
+{"id": "WSP/Train50-v0", "env": "Taxi-v4", "kwargs": {"is_rainy": true, "fickle_passenger": false, "rainy_probability": 0.9}, "cap": 100}
+{"id": "WSP/Train51-v0", "env": "Taxi-v4", "kwargs": {"is_rainy": false, "fickle_passenger": true, "rainy_probability": 0.8}, "cap": 100}
+{"id": "WSP/Train52-v0", "env": "Taxi-v4", "kwargs": {"is_rainy": true, "fickle_passenger": true, "rainy_probability": 0.7}, "cap": 100}
+{"id": "WSP/Train53-v0", "env": "Taxi-v4", "kwargs": {"is_rainy": true, "fickle_passenger": true, "rainy_probability": 0.9}, "cap": 100}
+{"id": "WSP/Train54-v0", "env": "Blackjack-v1", "kwargs": {"sab": false, "natural": false}, "cap": 20}
+{"id": "WSP/Train55-v0", "env": "Blackjack-v1", "kwargs": {"sab": false, "natural": true}, "cap": 20}
+{"id": "WSP/Train56-v0", "env": "MountainCar-v0", "kwargs": {"goal_velocity": 0}, "cap": 200}
+{"id": "WSP/Train57-v0", "env": "MountainCar-v0", "kwargs": {"goal_velocity": 0}, "cap": 250}
+{"id": "WSP/Train58-v0", "env": "MountainCar-v0", "kwargs": {"goal_velocity": 0}, "cap": 300}
+{"id": "WSP/Train59-v0", "env": "MountainCar-v0", "kwargs": {"goal_velocity": 0.01}, "cap": 200}
+{"id": "WSP/Train60-v0", "env": "MountainCar-v0", "kwargs": {"goal_velocity": 0.01}, "cap": 250}
+{"id": "WSP/Train61-v0", "env": "MountainCar-v0", "kwargs": {"goal_velocity": 0.01}, "cap": 300}
+{"id": "WSP/Train62-v0", "env": "MountainCar-v0", "kwargs": {"goal_velocity": 0.02}, "cap": 200}
+{"id": "WSP/Train63-v0", "env": "MountainCar-v0", "kwargs": {"goal_velocity": 0.02}, "cap": 250}
+{"id": "WSP/Train64-v0", "env": "MountainCar-v0", "kwargs": {"goal_velocity": 0.02}, "cap": 300}
