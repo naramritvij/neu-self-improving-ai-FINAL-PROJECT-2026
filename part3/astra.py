@@ -1,17 +1,19 @@
 """Experiment 5 of "Sparks of Weight-Space Programming": Astra writes a policy network from scratch.
 
 As in the article, Astra gets the game's rules and source code and the network with every weight at 0. It
-has no data, gradients or tools and never plays the game: it writes every weight in one reply. We then play
-its network with the same greedy evaluation as the PPO checkpoints (part3/envs.py).
+has no data, gradients or tools and never plays the game: it writes the weights in one reply, as numpy-style
+slice assignments like the article's (e.g. `W1[540:600:6, 0] = [...]`). We then play its network with the same
+greedy evaluation as the PPO checkpoints (part3/envs.py). Astra is used as it is: nothing here trains it.
     python -m part3.astra                 # all five tasks; needs OPENAI_API_KEY
     python -m part3.astra Taxi-v4         # one task
 """
+import ast
 import inspect
 import json
-import re
 import sys
 from pathlib import Path
 
+import numpy as np
 import torch
 
 from part3 import envs
@@ -30,47 +32,54 @@ No training and no tools: you choose every number yourself, in one reply. You ca
 ```
 
 ## How your network is used
-Episodes are cut after {cap} steps. Each observation is encoded by `StateEncoder` into a {inputs}-number vector x;
-the network computes logits = W3 tanh(W2 tanh(W1 x + b1) + b2) + b3 and the agent takes action argmax(logits).
-Your score is the mean return over 100 episodes. The code that runs it:
+Episodes are cut after {cap} steps. Each observation is encoded by `StateEncoder` into a row vector x of {inputs}
+numbers; the network computes logits = tanh(tanh(x @ W1 + b1) @ W2 + b2) @ W3 + b3 and the agent takes action
+argmax(logits). Your score is the mean return over 100 episodes. The code that runs it (your W matrices are
+transposed into the PyTorch layers):
 ```python
 {harness_source}
 ```
 
 ## The network, with every weight at 0
-W1 is {hidden}x{inputs}, W2 is {hidden}x{hidden}, W3 is {actions}x{hidden}. "W1 row i" holds the weights from all
-{inputs} inputs into hidden unit i (PyTorch layout: rows are output units, columns are inputs).
+```python
 {weights}
+```
 
 ## Answer format
-After your reasoning, write the weights between the lines BEGIN WEIGHTS and END WEIGHTS, one line per row,
-in exactly the format above: "W1 row i: v0 v1 ..." with all values of that row, and "b1: v0 v1 ...".
-Any row or bias you leave out stays 0."""
+After your reasoning, write the weights between the lines BEGIN WEIGHTS and END WEIGHTS as numpy-style
+assignments of numbers to slices, for example `W1[0:4, 3] = [0.5, -1, 0, 2]` or `b1[:] = -8`.
+Only such assignments, with literal numbers or lists of numbers; every weight you do not assign stays 0."""
 
 
-def format_weights(net):
-    """The network as text: one line per weight row and one per bias, like the article's prompts."""
-    lines, params = [], net.state_dict()
-    for name, key in LAYERS.items():
-        t = params[key]
-        rows = [f"{name}: " + " ".join(f"{v:.4g}" for v in t.tolist())] if t.dim() == 1 else \
-               [f"{name} row {i}: " + " ".join(f"{v:.4g}" for v in row) for i, row in enumerate(t.tolist())]
-        lines += rows
-    return "\n".join(lines)
+def zero_weights(net):
+    """The network's weights as numpy arrays, all 0. W matrices are inputs x outputs, as in the article."""
+    return {name: np.zeros(net.state_dict()[key].T.shape) for name, key in LAYERS.items()}
+
+
+def index(node):
+    """A slice expression such as `540:600:6, 0` -> (slice(540, 600, 6), 0), allowing only literal numbers."""
+    if isinstance(node, ast.Tuple):
+        return tuple(index(e) for e in node.elts)
+    if isinstance(node, ast.Slice):
+        return slice(*(None if n is None else ast.literal_eval(n) for n in (node.lower, node.upper, node.step)))
+    return ast.literal_eval(node)
 
 
 def parse_weights(text, net):
-    """Load the weights from Astra's reply into `net` (all zeros first). Raises if a line has the wrong length."""
+    """Apply the assignments in Astra's reply to an all-zero network and load it into `net`.
+    The reply is parsed, never executed: anything other than `W1[...] = numbers` raises an error."""
     block = text.split("BEGIN WEIGHTS")[-1].split("END WEIGHTS")[0]
-    params = {key: torch.zeros_like(t) for key, t in net.state_dict().items()}
-    for m in re.finditer(r"^\s*(W[123]) row (\d+):(.*)$|^\s*(b[123]):(.*)$", block, re.M):
-        name, row, values = (m[1], int(m[2]), m[3]) if m[1] else (m[4], None, m[5])
-        target = params[LAYERS[name]] if row is None else params[LAYERS[name]][row]
-        values = torch.tensor([float(v) for v in values.split()])
-        if values.numel() != target.numel():
-            raise ValueError(f"{name} row {row}: expected {target.numel()} values, got {values.numel()}")
-        target.copy_(values)
-    net.load_state_dict(params)
+    block = "\n".join(line for line in block.splitlines() if not line.strip().startswith("```"))  # drop code fences
+    w = zero_weights(net)
+    for stmt in ast.parse(block).body:
+        if not (isinstance(stmt, ast.Assign) and len(stmt.targets) == 1):
+            raise ValueError(f"not an assignment: {ast.unparse(stmt)}")
+        target = stmt.targets[0]
+        if isinstance(target, ast.Name):  # `b1 = [...]` sets the whole array
+            w[target.id][...] = ast.literal_eval(stmt.value)
+        else:
+            w[target.value.id][index(target.slice)] = ast.literal_eval(stmt.value)
+    net.load_state_dict({LAYERS[name]: torch.tensor(a.T, dtype=torch.float32) for name, a in w.items()})
     return net
 
 
@@ -78,10 +87,9 @@ def build_prompt(name):
     env = make_env(name)
     game = inspect.getsource(inspect.getmodule(type(env.unwrapped)))
     env.close()
-    zero = parse_weights("", policy_for(name))  # an empty reply leaves every weight at 0
+    zeros = "\n".join(f"{key} = np.zeros({a.shape})" for key, a in zero_weights(policy_for(name)).items())
     return PROMPT.format(name=name, game_source=game, cap=ENVS[name], harness_source=inspect.getsource(envs),
-                         inputs=zero[0].in_features, hidden=envs.HIDDEN, actions=zero[4].out_features,
-                         weights=format_weights(zero))
+                         inputs=policy_for(name)[0].in_features, weights=zeros)
 
 
 def ask_astra(prompt):
