@@ -1,8 +1,8 @@
 # neu-self-improving-ai-FINAL-PROJECT-2026
 
-INFO 7375 Final Project - AgentFlow and Flow-GRPO replication using LoRA - By Ritvij Naram and Ghouse Mohiuddin Mohammed
+INFO 7375 Final Project - AgentFlow and Flow-GRPO replication using LoRA (Parts 1-2), weight-space programming (Part 3) - By Ritvij Naram and Ghouse Mohiuddin Mohammed
 
-Paper: *In-the-Flow Agentic System Optimization for Effective Planning and Tool Use* (AgentFlow, ICLR 2026).
+Paper for Parts 1-2: *In-the-Flow Agentic System Optimization for Effective Planning and Tool Use* (AgentFlow, ICLR 2026). Part 3 is [below](#part-3-weight-space-programming).
 
 Every model, module, tool and the judge is Qwen2.5-7B-Instruct. Answers are judged with the paper's prompt (§E.3) by Qwen2.5-7B-Instruct instead of GPT-4o. All numbers are accuracy (%), mean ± std over 3 trials.
 
@@ -98,3 +98,71 @@ The Wikipedia index is on the Modal volume `info7375-ghouse-retrieval`. Adapters
 | GPT-4o judge | Qwen2.5-7B-Instruct judge, same prompt | No OpenAI key; the 7B judge is slightly lenient (see `ROADMAP.md`) |
 | Batch 32 questions × 8 rollouts, 5 epochs | 16 × 8, 15 steps | Time and budget |
 | Training mix of search and math (DeepMath) | Part 1: NQ + HotpotQA; Part 2: WebInstruct-verified | Each part trains on the data the assignment asks for |
+
+## Part 3: weight-space programming
+
+Article: *Sparks of Weight-Space Programming*. In its experiment 5, the LLM Astra writes the weights of a game-playing policy network from scratch, in one reply, and beats PPO. Part 3 code is in `part3/` and runs on CPU, except the 7B trainer, which runs on one Modal H100.
+
+### Items 1 and 2: Astra vs PPO
+
+Greedy mean return over the same 100 evaluation episodes (higher is better):
+
+| Task | PPO (best of 2 seeds) | Astra (one reply) | Winner |
+|---|---|---|---|
+| CartPole-v1 | 74.31 | **100.0** (maximum) | Astra |
+| FrozenLake-v1 | 0.03 | **0.44** | Astra |
+| CliffWalking-v1 | −60.0 | **−13.0** (optimal) | Astra |
+| Taxi-v4 | −50.0 | **8.0** | Astra |
+| Blackjack-v1 | −0.25 | **−0.08** | Astra |
+| Acrobot-v1 (sixth task, item 2) | **−84.71** | −87.37 | PPO |
+
+Results: `results/part3/ppo.json`, `results/part3/astra.json`. Each of Astra's prompts and replies is saved in `results/part3/astra/`, along with the networks it wrote.
+
+- **Setup, as in experiment 5:** Astra (`gpt-6-astra`, used as it is, never trained) gets the game's Gymnasium source code, the code that runs the network, and the network with every weight at 0. It has no tools, gradients or rollouts. It answers with numpy slice assignments such as `W1[0:11, 1] = 1`. These are parsed with Python's `ast` and never executed (`part3/astra.py`).
+- **PPO:** the week 7 code with the same seeds (11, 23), network (32-32 Tanh MLP), encoder and episode caps (`part3/train_ppo.py`). Week 7 never saved its weights, so we retrained it. The training curves match week 7 exactly.
+- **Item 1: Astra beats PPO on all five tasks.** Wherever a clean plan exists, Astra writes it straight into the weights: the optimal 13-step path on CliffWalking, a shortest-path policy on Taxi. On FrozenLake, 0.44 is as good as the optimal policy, which scores 0.41 on these episodes. PPO, after week 7's 100 training episodes, still times out on CliffWalking and Taxi.
+- **Item 2: Astra does not beat PPO on Acrobot-v1.** A good policy there needs swing timing that is hard to plan without playing, like Seaquest and Asterix in the article, where Astra lost to well-trained PPO. Astra writes a one-unit bang-bang controller from the physics in the source. PPO learns from playing (2000 episodes; with week 7's 100 it never reaches the goal) and is better on 68 of the 100 evaluation episodes, worse on 29.
+- **How we chose Acrobot:** we ruled out tasks Astra would clearly win. LunarLander's source contains a 254-point controller Astra could copy. MountainCar is solved by a one-line rule. On FrozenLake 8x8, PPO never learned.
+
+### Item 3: a PPO + LoRA trainer for a 7B weight-space programmer
+
+`part3/wsp_ppo.py` trains Qwen2.5-7B-Instruct with PPO on a LoRA adapter. Writing a network from scratch is set up as an RL environment with one step per episode:
+
+```
+state  = a task's prompt (exactly Astra's experiment 5 prompt)
+action = the model's whole reply: W1[...] = ... assignments applied to the all-zero network
+reward = mean return of the written network, standardized among the 4 replies to the same task
+         (games score on different scales) + 1 if the weights are valid
+```
+
+- **PPO as in RLHF:** each reply token is an action. The reward arrives at the last token, and every token pays a KL penalty (β = 0.01) to the base model (adapter off). A value head on the last hidden state is the critic. Advantages come from GAE (γ = 1, λ = 0.95), followed by 2 epochs of the clipped objective (ε = 0.2), LoRA rank 16, lr 1e-5.
+- **One step:** 4 tasks × 4 sampled replies → play each written network → PPO update → save the adapter and value head.
+- **Why the +1 for valid weights:** the base model gets the answer format right only about 1 time in 8. When all 4 replies to a task are invalid, they all play the all-zero network and tie, so the returns alone give no learning signal. The first H100 run showed exactly this: a loss of 0.
+- **Datasets** (`part3/wsp_tasks.py` writes `data/wsp_train.jsonl` and `data/wsp_eval.jsonl`):
+  - **Evaluation:** the six tasks above, so a trained model compares directly with Astra and PPO.
+  - **Training:** 65 other Gymnasium settings, each told to the model in the prompt: 40 random FrozenLake maps of 4×4 to 8×8, slippery or not; slippery CliffWalking; rainy or fickle Taxi; the other two Blackjack rule sets; MountainCar with different goal velocities and caps.
+  - **Held out:** CartPole and Acrobot never appear in training. The other four evaluation tasks are settings of their games that training never uses.
+- **One full step on an H100** (`results/part3/wsp_ppo.jsonl`): 16 replies of about 1,100 tokens each, 12.5% valid, PPO loss −0.042, 266 s.
+  - Before and after the step, Qwen2.5-7B writes no valid network for any of the six evaluation tasks. Its mistakes are wrong slice shapes, arithmetic instead of numbers, and replies cut off mid-list.
+  - So the trainer has a lot to teach, starting with the format. As the assignment says, open models are weak at weight-space programming.
+- **Tested before using the GPU:** `python -m part3.wsp_ppo` runs the whole trainer on CPU with Qwen2.5-0.5B. A step with varied rewards was checked to change both the LoRA weights and the critic.
+
+### Run Part 3
+
+```bash
+pip install -r requirements.txt           # gymnasium, torch, openai (+ transformers, peft for the smoke test)
+python -m part3.train_ppo                 # PPO checkpoints for all six tasks, CPU, about 6 min
+python -m part3.astra                     # Astra on all six tasks (needs OPENAI_API_KEY); or name one: Acrobot-v1
+python -m part3.wsp_tasks                 # trainer datasets
+python -m part3.wsp_ppo                   # trainer smoke test on CPU
+python -m modal run modal_app.py::part3   # evaluate Qwen2.5-7B, one PPO step, evaluate again (one H100)
+```
+
+### Differences from the article
+
+| Article (experiment 5) | Ours | Why |
+|---|---|---|
+| MinAtar Breakout, Seaquest, Asterix | The five week 5/7 Gymnasium tasks + Acrobot | The assignment asks for our week 5/7 tasks |
+| PPO trained for 100M and 500M steps | Week 7 PPO (100 episodes, best of 2 seeds); 2000 episodes on Acrobot | The assignment compares with our week 7 checkpoints; Acrobot had none |
+| Astra's reasoning shown with each answer | Only Astra's visible answer saved | The API does not return the hidden reasoning |
+| (no trainer in the article) | PPO + LoRA on Qwen2.5-7B, one step | Item 3: the trainer must complete one step; Hugging Face `generate()` instead of vLLM keeps it to one model on one GPU |
