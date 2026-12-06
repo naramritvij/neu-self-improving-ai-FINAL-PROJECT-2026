@@ -1,0 +1,15 @@
+I’ll use a linear balancing controller embedded exactly in the two tanh layers. For the raw observation, its decision score is
+\[
+s=0.10x+0.20\dot{x}+1.00\theta+0.30\dot{\theta}.
+\]
+The policy pushes right when \(s>0\), otherwise left. Angle and angular velocity provide the main balancing response; the smaller cart-state terms help prevent drift by adjusting the pole’s target lean.
+
+The encoder divides cart position by \(4.8\) and pole angle by approximately \(0.41887902048\). The first-layer weights compensate for that scaling. Only one neuron per hidden layer is needed: since tanh preserves sign, logits \([-\tanh(\tanh(s)),+\tanh(\tanh(s))]\) implement this decision rule without approximation from saturation.
+
+This is designed to reach the **100-step evaluation cap**, but I have not run it and cannot guarantee the measured score.
+
+BEGIN WEIGHTS
+W1[0:4, 0] = [0.48, 0.20, 0.4188790204786391, 0.30]
+W2[0, 0] = 1.0
+W3[0, :] = [-1.0, 1.0]
+END WEIGHTS

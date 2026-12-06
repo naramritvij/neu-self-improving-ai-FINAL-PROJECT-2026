@@ -1,0 +1,22 @@
+The default environment is non-slippery. An optimal route is **UP, RIGHT × 11, DOWN**, reaching the goal in 13 steps for a return of **−13**. This is optimal: avoiding the cliff requires at least one upward move, eleven rightward moves, and one downward move.
+
+The weights below encode RIGHT in columns 0–10 of the upper three rows, DOWN in column 11, and UP at the start. Three hidden channels carry these action indicators through both tanh layers. The selected action’s logit is `tanh(tanh(1)) > 0`; all other logits are zero.
+
+All unassigned parameters remain zero. The predicted mean return is **−13**, without training or execution.
+
+BEGIN WEIGHTS
+W1[0:11, 1] = 1
+W1[12:23, 1] = 1
+W1[24:35, 1] = 1
+W1[11, 2] = 1
+W1[23, 2] = 1
+W1[35, 2] = 1
+W1[36:47, 0] = 1
+W1[47, 2] = 1
+W2[0, 0] = 1
+W2[1, 1] = 1
+W2[2, 2] = 1
+W3[0, 0] = 1
+W3[1, 1] = 1
+W3[2, 2] = 1
+END WEIGHTS

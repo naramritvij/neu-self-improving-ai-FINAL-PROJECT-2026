@@ -1,3 +1,10 @@
 # Local machine only: GPU dependencies are installed inside the Modal image (modal_app.py).
 modal==1.6.4
 openpyxl==3.1.5
+# Part 3 runs on CPU (install torch from https://download.pytorch.org/whl/cpu for a smaller download)
+gymnasium==1.4.0
+torch==2.15.0
+openai==3.63.0
+# Only for the CPU smoke test of the Part 3 trainer (python -m part3.wsp_ppo)
+transformers==4.57.1
+peft==0.17.1

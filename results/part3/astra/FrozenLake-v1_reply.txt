@@ -1,0 +1,27 @@
+I target the default **slippery 4×4 map** and the **40-step cap**. Since actions can slip sideways, pointing directly toward the goal is often unsafe. For example, LEFT at state 4 avoids the hole at state 5, and DOWN at state 14 avoids slipping upward.
+
+My chosen policy is:
+```text
+LEFT   UP     LEFT   UP
+LEFT   —      LEFT   —
+UP     DOWN   LEFT   —
+—      RIGHT  DOWN   —
+```
+At state 2, LEFT allows progress through state 6 rather than exclusively retreating along the top edge—a horizon-conscious choice. This is hand-derived, not a tested or certified optimum.
+
+The network uses four hidden channels, one per action. Its selected action receives logit `tanh(tanh(1))`; other logits are zero. Terminal-state actions are irrelevant.
+
+BEGIN WEIGHTS
+W1[:, 0] = [1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0]
+W1[:, 1] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
+W1[:, 2] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0]
+W1[:, 3] = [0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]
+W2[0, 0] = 1
+W2[1, 1] = 1
+W2[2, 2] = 1
+W2[3, 3] = 1
+W3[0, 0] = 1
+W3[1, 1] = 1
+W3[2, 2] = 1
+W3[3, 3] = 1
+END WEIGHTS

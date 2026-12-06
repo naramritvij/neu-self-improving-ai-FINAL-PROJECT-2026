@@ -3,6 +3,7 @@ trained planner, the other evaluates the baselines.
     modal run modal_app.py::eval_bamboogle --method direct              # Part 1, row 1
     modal run modal_app.py::part1                                       # Part 1, rows 2 and 3 (Bamboogle)
     modal run modal_app.py::part2                                       # Part 2, all four rows (WebInstruct-verified)
+    modal run modal_app.py::part3                                       # Part 3 item 3: one PPO step of the WSP trainer
 """
 import json
 import os
@@ -12,8 +13,9 @@ import modal
 image = (
     modal.Image.debian_slim(python_version="3.12")
     .pip_install("vllm==0.11.0", "transformers==4.57.1", "peft==0.17.1", "faiss-cpu==1.10.0")  # vLLM 0.11 breaks on transformers 5.x
+    .pip_install("gymnasium==1.4.0")  # Part 3: the games the written networks play
     .add_local_dir("data", "/root/data")
-    .add_local_python_source("src")
+    .add_local_python_source("src", "part3")
 )
 hf_cache = modal.Volume.from_name("hf-cache", create_if_missing=True)  # keeps the 15 GB model download between runs
 ckpt = modal.Volume.from_name("agentflow-team-ckpt", create_if_missing=True)  # trained planner adapters
@@ -89,3 +91,27 @@ def part2(steps: int = 15, run: str = "webinstruct1"):
                 "results/webinstruct/agentflow.json": ("agentflow", None),
                 "results/webinstruct/agentflow_flow_grpo_part1.json": ("agentflow", PART1_ADAPTER)},
                "results/webinstruct/agentflow_flow_grpo_part2.json")
+
+
+@app.function(timeout=2 * 3600, **GPU_JOB)
+def run_wsp(steps):
+    """Part 3 item 3: evaluate Qwen2.5-7B on the six tasks, run `steps` PPO steps, evaluate again."""
+    from part3.wsp_ppo import train
+
+    rows = []
+
+    def log(row):
+        print(json.dumps(row)[:2000], flush=True)
+        rows.append(row)
+
+    train(steps, "/root/ckpt/wsp", log=log)  # adapter and value head of every step stay on the volume
+    ckpt.commit()
+    return rows
+
+
+@app.local_entrypoint()
+def part3(steps: int = 1):
+    rows = run_wsp.remote(steps)
+    with open("results/part3/wsp_ppo.jsonl", "w", encoding="utf-8") as f:
+        f.writelines(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)
+    print("saved results/part3/wsp_ppo.jsonl")

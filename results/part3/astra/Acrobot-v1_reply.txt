@@ -1,0 +1,16 @@
+I’d use a sparse, hand-designed swing-pumping policy rather than invent unverified nonlinear features. This is untested; I cannot claim an optimal or measured return.
+
+Positive elbow torque directly accelerates the first joint in the negative direction. The main feedback therefore applies torque opposite the first joint’s velocity. A smaller second-joint velocity term discourages excessive elbow rotation, while angle terms provide approximate phase anticipation for the 0.2-second action interval.
+
+The switching signal, in **unscaled physical coordinates**, is
+\[
+s=0.55\sin\theta_1-0.017\sin\theta_2-\dot\theta_1-0.15\dot\theta_2.
+\]
+The network chooses torque \(+1\) when \(s>0\), and \(-1\) otherwise. Both tanh layers preserve this sign. The velocity weights below account for the encoder’s normalization by \(4\pi\) and \(9\pi\).
+
+BEGIN WEIGHTS
+W1[:, 0] = [0, 0.55, 0, -0.017, -12.566370614359172, -4.241150082346221]
+W2[0, 0] = 1
+W3[0, :] = [-1, 0, 1]
+b3[:] = [0, -1, 0]
+END WEIGHTS
