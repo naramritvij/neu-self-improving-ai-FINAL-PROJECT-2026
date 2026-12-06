@@ -1,4 +1,5 @@
-"""The five Gymnasium tasks from weeks 5 and 7, with the week 7 state encoder and policy network.
+"""The five Gymnasium tasks from weeks 5 and 7 plus a sixth (Acrobot), with the week 7 state encoder and
+policy network.
 
 Copied from week_07_PPO_comparison.ipynb (same episode caps, encoder and 32-32 Tanh MLP) so that the PPO
 checkpoints and Astra's networks see exactly the same inputs.
@@ -9,7 +10,8 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-ENVS = {"CartPole-v1": 100, "FrozenLake-v1": 40, "CliffWalking-v1": 60, "Taxi-v4": 50, "Blackjack-v1": 20}  # episode caps
+ENVS = {"CartPole-v1": 100, "FrozenLake-v1": 40, "CliffWalking-v1": 60, "Taxi-v4": 50, "Blackjack-v1": 20,  # episode caps
+        "Acrobot-v1": 500}  # item 2: the sixth task, with Gymnasium's own 500-step cap
 HIDDEN = 32
 EVAL_EPISODES = 100
 EVAL_SEED = 1_000_000  # evaluation resets use seeds 1,000,000+i, never seen in training (training uses seed*10000+episode)

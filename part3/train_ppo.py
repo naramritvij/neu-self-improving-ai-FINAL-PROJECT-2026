@@ -1,9 +1,9 @@
 """Retrain the week 7 PPO policies and save them as checkpoints (week 7 never saved its weights).
 
-Same code, seeds (11, 23), 100 episodes and hyperparameters as week_07_PPO_comparison.ipynb. For each task
-we save both seeds' actors and evaluate them greedily; the PPO score is the better seed, as the article takes
-the best PPO seed.
-    python -m part3.train_ppo        # CPU, a few minutes
+Same code, seeds (11, 23), 100 episodes and hyperparameters as week_07_PPO_comparison.ipynb (the sixth
+task, Acrobot, gets 2000 episodes). For each task we save both seeds' actors and evaluate them greedily;
+the PPO score is the better seed, as the article takes the best PPO seed.
+    python -m part3.train_ppo        # CPU, about 6 minutes
 """
 import json
 import random
@@ -18,6 +18,7 @@ from part3.envs import ENVS, StateEncoder, make_env, network, play
 
 OUT = Path("results/part3")
 SEEDS, EPISODES, GAMMA = (11, 23), 100, 0.99
+LONGER = {"Acrobot-v1": 2000}  # no week 7 checkpoint here; with 100 episodes PPO never reaches the goal (-500)
 CLIP_EPS, GAE_LAMBDA, ENTROPY_COEF = 0.20, 0.95, 0.01
 EPOCHS, MINIBATCH, EPISODES_PER_UPDATE = 4, 64, 8
 ACTOR_LR, CRITIC_LR = 3e-4, 1e-3
@@ -73,8 +74,9 @@ def train_ppo(name, seed):
     actor, critic = network(enc.dim, int(env.action_space.n)), network(enc.dim, 1)
     actor_opt = torch.optim.Adam(actor.parameters(), lr=ACTOR_LR)
     critic_opt = torch.optim.Adam(critic.parameters(), lr=CRITIC_LR)
-    scores, pending = np.zeros(EPISODES, np.float32), []
-    for episode in range(EPISODES):
+    episodes = LONGER.get(name, EPISODES)
+    scores, pending = np.zeros(episodes, np.float32), []
+    for episode in range(episodes):
         obs, _ = env.reset(seed=seed * 10000 + episode)
         states, actions, logps, rewards, values, terminated_flags = [], [], [], [], [], []
         finished = False
@@ -96,7 +98,7 @@ def train_ppo(name, seed):
         with torch.no_grad():  # bootstrap from the critic at a time-limit cut, not at a real terminal
             bootstrap = 0.0 if terminated_flags[-1] else float(critic(enc(obs)).squeeze(-1))
         pending.append((states, actions, logps, rewards, values, terminated_flags, bootstrap))
-        if len(pending) >= EPISODES_PER_UPDATE or episode == EPISODES - 1:
+        if len(pending) >= EPISODES_PER_UPDATE or episode == episodes - 1:
             ppo_update(actor, critic, actor_opt, critic_opt, pending)
             pending.clear()
     env.close()

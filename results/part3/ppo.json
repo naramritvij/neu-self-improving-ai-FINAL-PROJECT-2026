@@ -68,5 +68,19 @@
     },
     "best_seed": 11,
     "score": -0.25
+  },
+  "Acrobot-v1": {
+    "seeds": {
+      "11": {
+        "train_final20": -85.3499984741211,
+        "eval": -84.71
+      },
+      "23": {
+        "train_final20": -91.0,
+        "eval": -88.07
+      }
+    },
+    "best_seed": 11,
+    "score": -84.71
   }
 }
