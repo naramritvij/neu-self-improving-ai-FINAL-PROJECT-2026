@@ -23,5 +23,10 @@
     "astra": -0.08,
     "ppo": -0.25,
     "output_tokens": 1667
+  },
+  "Acrobot-v1": {
+    "astra": -87.37,
+    "ppo": -84.71,
+    "output_tokens": 3622
   }
 }
