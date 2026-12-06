@@ -1,0 +1,25 @@
+{
+  "epochs": 60,
+  "train_minutes": 26.6,
+  "n_weights": 803975,
+  "weights_changed": 257,
+  "margin_floor": 6.468742847442627,
+  "n_new": 7706,
+  "n_old": 1000,
+  "before": {
+    "new": 0.0,
+    "old": 1.0
+  },
+  "after": {
+    "new": 0.9858551621437073,
+    "old": 1.0
+  },
+  "embedding_only": {
+    "new": 0.0,
+    "old": 1.0
+  },
+  "head_only": {
+    "new": 0.22618739306926727,
+    "old": 1.0
+  }
+}

@@ -147,6 +147,31 @@ reward = mean return of the written network, standardized among the 4 replies to
   - So the trainer has a lot to teach, starting with the format. As the assignment says, open models are weak at weight-space programming.
 - **Tested before using the GPU:** `python -m part3.wsp_ppo` runs the whole trainer on CPU with Qwen2.5-0.5B. A step with varied rewards was checked to change both the LoRA weights and the critic.
 
+### Item 4 (extra credit): a WeightCode experiment on CPU
+
+Paper: *WeightCode: Installing New Capabilities into Neural Networks via Weight-Space Programming* (arXiv 2611.25476). We replicate its SCAN result (Fig. 1b left, Table 2, Sec. A.6) in `part3/weightcode_scan.py`, on CPU and with no LLM call.
+
+- **The task:** SCAN's add-primitive split. A Transformer is trained on every command except the compositions of `jump`, which it only sees alone. It then gets none of the new commands ("jump twice", "jump around left and walk", ...) right.
+- **The weight program** is the one the paper's LLM wrote (`centroid_meanrow_floor.py`, published in the paper's code), rewritten here in torch. It changes three rows, with no gradients and no labels:
+  1. `jump`'s embedding becomes the centroid of walk/look/run;
+  2. a new `I_JUMP` output row becomes the mean of their rows;
+  3. that row's bias is placed just below the smallest margin by which the network's own walk/look/run answers win.
+
+  The network already computes the command's structure for a verb, and the new output row names the action at the verb's slots.
+- **Our network:** the paper's architecture (encoder-only Transformer, width 128, 4 layers, the same 803,975 weights), trained on CPU for 60 epochs instead of 800 (27 minutes). 1,000 old commands are held out of training to check that they still work. Since we trained it independently, this also tests the paper's claim that a kept program recomputes a working edit on a new network.
+
+Exact match (`results/part3/weightcode_scan.json`):
+
+| | Paper | Ours |
+|---|---|---|
+| New commands with `jump` (ours: all 7,706), before → after | 0.0% → **99.8%** | 0.0% → **98.6%** |
+| Old commands (1,000 held out), after | unchanged | 100% → 100% |
+| Weights changed | 257 | 257 |
+| Only the embedding change | 0% | 0.0% |
+| Only the output row and bias | 26.9% | 22.6% |
+
+As in the paper, neither edit works alone: the new skill needs the embedding moved into the network's existing composition *and* an output row that names the action.
+
 ### Run Part 3
 
 ```bash
@@ -156,6 +181,7 @@ python -m part3.astra                     # Astra on all six tasks (needs OPENAI
 python -m part3.wsp_tasks                 # trainer datasets
 python -m part3.wsp_ppo                   # trainer smoke test on CPU
 python -m modal run modal_app.py::part3   # evaluate Qwen2.5-7B, one PPO step, evaluate again (one H100)
+python -m part3.weightcode_scan           # item 4: WeightCode's SCAN experiment, CPU, about 30 min
 ```
 
 ### Differences from the article

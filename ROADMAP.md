@@ -73,4 +73,5 @@ Results and details are in `README.md`. Each simplification compared with the ar
 - **PPO baseline:** week 7's code, retrained because week 7 never saved checkpoints (same seeds, so the training curves are identical). Acrobot gets 2000 episodes instead of 100, because with 100 PPO never reaches the goal.
 - **Astra:** one API call per task, no tools. The reply is parsed with `ast`, never executed. Only the visible answer is saved, not the hidden reasoning.
 - **Trainer (item 3):** one PPO step, Hugging Face `generate()` instead of vLLM, one reply per forward pass, and +1 reward for valid weights so that a group of all-invalid replies still gives a signal.
-- **Items 4 (extra credit) and 5 (slides):** still to do.
+- **Item 4 (extra credit), WeightCode's SCAN experiment:** our own copy of the paper's network, trained for 60 epochs instead of 800 (CPU), and the paper's published weight program rerun on it with no LLM call. We test on all 7,706 new commands instead of the paper's third of them.
+- **Item 5 (slides):** still to do.
